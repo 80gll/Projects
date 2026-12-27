@@ -64,7 +64,7 @@ Nothing becomes `missed` automatically. The user has to mark it.
 ### Errors and damaged data
 
 - Invalid input throws a `TypeError` starting with `DoseStore:`. Nothing is saved.
-- A failed write throws the browser's error. The previous state stays saved.
+- A failed write throws the browser's error. The previous state stays saved. If storage is full, the app says in plain words that nothing was saved.
 - If the browser blocks storage, `getState()` throws. It does not show demo data as if it were the user's.
 - Unreadable data is replaced by the demo. In partly damaged data, only the invalid records are dropped. The original text is first copied to `doselink.v1.backup`, which holds only the latest damaged copy.
 
@@ -80,7 +80,15 @@ Each medicine has one dose per day. `app.js` finds that day's record by `medicin
 
 This protection is in `app.js`, not in the store. `recordDose()` still accepts a second record for the same medicine and day at a different time, so the backend and firmware need their own check.
 
-**Remaining gap:** removing a medicine and adding it again creates a new `id`, so it can be released again the same day.
+## Removing a medicine and adding it again
+
+**Fixed on 2026-12-28:** if a new medicine has the same name as a removed one that already has a record today, `app.js` saves it with the old `id`. Today's dose stays recorded and the medicine is next due tomorrow. Capital letters and extra spaces are ignored.
+
+**Remaining gap:** a different name counts as a new medicine and can be released the same day. This includes a medicine renamed after its dose was recorded, then removed and added again under the new name. Only a shared medicine or dose ID can close this fully.
+
+## A dose released before midnight
+
+**Fixed on 2026-12-28:** a `dispensed` dose stays in the tray until it is marked `taken` or `missed`, even on a later day. The app shows it first, blocks any other release, and saves the answer under the dose's own `date` and `time`. `at` holds the real time of the answer.
 
 ## Handoff to the team
 

@@ -25,6 +25,7 @@ const escapeText = value => String(value ?? '').replace(/[&<>"']/g, c => ({
 let screen = 'splash';
 let date = dayKey();
 let selectedId = '';
+let selectedDate = date;
 let editId = '';
 let reminderReturn = 'home';
 let user = 'Firas';
@@ -35,16 +36,16 @@ let soundContext;
 let lastReminder = '';
 const icon = name => `<i aria-hidden="true" class="icon icon-${name}"></i>`;
 const tile = name => `<span class="tile">${icon(name)}</span>`;
-const button = (label, action, style = 'primary', id = '') =>
-  `<button type="button" class="${style}" data-action="${action}" data-id="${escapeText(id)}">${label}</button>`;
+const button = (label, action, style = 'primary', id = '', on = '') =>
+  `<button type="button" class="${style}" data-action="${action}" data-id="${escapeText(id)}" data-date="${on}">${label}</button>`;
 const heading = (title, back) =>
   `<div class="heading">${back ? `<button type="button" class="round" aria-label="Back" data-action="${back}">${icon('back')}</button>` : ''}<h1>${title}</h1></div>`;
 const tag = (text, tone = '') => `<span class="tag ${tone}">${escapeText(text)}</span>`;
 const empty = text => `<p class="empty surface">${text}</p>`;
 
-function item(symbol, title, subtitle, action = '', end = '', id = '') {
+function item(symbol, title, subtitle, action = '', end = '', id = '', on = '') {
   const el = action ? 'button' : 'div';
-  const attrs = action ? `type="button" data-action="${action}" data-id="${escapeText(id)}"` : '';
+  const attrs = action ? `type="button" data-action="${action}" data-id="${escapeText(id)}" data-date="${on}"` : '';
   return `<${el} class="item" ${attrs}>
     ${tile(symbol)}<span class="copy"><b>${escapeText(title)}</b>
     ${subtitle ? `<small>${escapeText(subtitle)}</small>` : ''}</span>${end}
@@ -79,27 +80,43 @@ function schedule(on) {
 }
 function eventFor(m, on = dayKey()) {
   // One dose per day: ignore the time, or editing it would offer a recorded dose again.
-  return state.events.find(e => e.medicineId === m.id && e.date === on);
+  // Older data can hold two records for a day; the one still in the tray must stay reachable.
+  const events = state.events.filter(e => e.medicineId === m.id && e.date === on);
+  return events.find(e => e.status === 'dispensed') || events[0];
 }
 function pending() {
   return schedule(dayKey()).filter(m => !['taken','missed'].includes(eventFor(m)?.status));
 }
-function nextDose() {
-  const waiting = pending();
-  return waiting.find(m => eventFor(m)?.status === 'dispensed') || waiting[0];
+function doseOn(id, on) {
+  const m = state.medicines.find(m => m.id === id);
+  const event = eventFor({id}, on);
+  if (event) return {...m, id, date:on, time:event.time, name:event.name, amount:event.amount};
+  return m && schedule(on).includes(m) ? {...m, date:on} : undefined;
 }
+function trayDose() {
+  // A released dose stays in the tray until it is resolved, even after midnight.
+  const event = state.events.find(e => e.status === 'dispensed');
+  return event && doseOn(event.medicineId, event.date);
+}
+function nextDose() {
+  const next = pending()[0];
+  return trayDose() || (next && {...next, date:dayKey()});
+}
+const slotLabel = m => m.slot ? `Slot ${m.slot}` : 'Removed medicine';
+const whenLabel = m => (m.date === dayKey() ? '' : dayName(m.date) + ' · ') + timeLabel(m.time);
 function doseRow(m, on, editable = false) {
   const event = eventFor(m, on);
   const status = event?.status;
   const time = editable || !event ? m.time : event.time;
   const current = on === dayKey();
-  let text = current && m.id === nextDose()?.id ? 'Next' : 'Later';
+  const next = nextDose();
+  let text = current && m.id === next?.id && next.date === on ? 'Next' : 'Later';
   if (!current) text = on < dayKey() ? 'No record' : 'Planned';
   const label = {taken:'Taken', missed:'Missed', dispensed:'In tray'}[status] || text;
   const symbol = status === 'taken' ? 'check' : status === 'missed' ? 'warn' : 'med';
-  const action = editable ? 'edit' : current ? 'dose' : '';
-  return item(symbol, m.name, `${timeLabel(time)} · ${m.amount} · Slot ${m.slot}`, action,
-    editable ? tag('Edit') : tag(label, status === 'dispensed' ? 'ready' : status), m.id);
+  const action = editable ? 'edit' : current || status === 'dispensed' ? 'dose' : '';
+  return item(symbol, m.name, `${timeLabel(time)} · ${m.amount} · ${slotLabel(m)}`, action,
+    editable ? tag('Edit') : tag(label, status === 'dispensed' ? 'ready' : status), m.id, on);
 }
 function doseList(on) {
   const meds = schedule(on);
@@ -151,13 +168,13 @@ function reminders() {
 function home() {
   const next = nextDose();
   const doses = schedule(dayKey());
-  const inTray = next && eventFor(next)?.status === 'dispensed';
+  const inTray = next && eventFor(next, next.date)?.status === 'dispensed';
   return `<div class="space"><h1>Hello ${escapeText(user)}</h1>
     <p class="location">${icon('pin')} Istanbul Okan University</p></div>
-    <section class="banner"><div><small>${inTray ? 'In the tray' : next ? 'Next dose' : 'Today'}</small>
+    <section class="banner"><div><small>${inTray ? 'In the tray' + (next.date === dayKey() ? '' : ' · ' + dayName(next.date)) : next ? 'Next dose' : 'Today'}</small>
       <div class="big">${next ? timeLabel(next.time) : doses.length ? 'Day complete' : 'No doses'}</div>
       <p>${next ? escapeText(next.name + ' · ' + next.amount) : doses.length ? 'All scheduled doses have a record.' : 'Add a medicine to start.'}</p></div>
-      ${next ? button('View dose','dose','secondary',next.id) : doses.length ? button('History','history','secondary') : button('Add','add','secondary')}</section>
+      ${next ? button('View dose','dose','secondary',next.id,next.date) : doses.length ? button('History','history','secondary') : button('Add','add','secondary')}</section>
     <div class="pair section-head"><h2>Today’s plan</h2>${button('All medicines','list','text-link')}</div>
     ${doseList(dayKey())}
     <div class="space">${item('device','Dispenser simulator','P07-029 · Three slots','device',tag('Demo'))}</div>`;
@@ -196,34 +213,34 @@ function medicineForm() {
 }
 
 function dose() {
-  const m = schedule(dayKey()).find(m=>m.id===selectedId);
+  const m = doseOn(selectedId, selectedDate);
   if (!m) return heading('Dose no longer scheduled','home');
-  const status = eventFor(m)?.status;
+  const status = eventFor(m, m.date)?.status;
   if (status === 'taken' || status === 'missed') return recorded();
   const ready = status === 'dispensed';
   return `${heading(ready?'Dose ready':'Scheduled dose','home')}
     <section class="surface summary">${tile('med')}<h2>${escapeText(m.name)}</h2>
-    <p>${escapeText(m.amount)} · Slot ${m.slot} · ${timeLabel(m.time)}</p>
+    <p>${escapeText(m.amount)} · ${slotLabel(m)} · ${whenLabel(m)}</p>
     ${ready?tag('In the tray · Demo','ready'):tag('Scheduled')}</section>
     <p class="space">${ready?'Confirm only after taking the dose.':'Preview a release from the three-slot dispenser simulator.'}</p>
     ${ready?button('I took it','taken'):button('Simulate dispensing','dispense')}
     ${button('Mark as missed','miss','plain')}
     <div class="stack space">
-    ${item('device',ready?'Release simulated':'Waiting for release',`Slot ${m.slot} · P07-029`)}
+    ${item('device',ready?'Release simulated':'Waiting for release',`${slotLabel(m)} · P07-029`)}
     ${item('history','Intake confirmation',ready?'Waiting for you to confirm':'No confirmation yet')}</div>`;
 }
 function recorded() {
-  const m = state.medicines.find(m=>m.id===selectedId);
-  const event = m && eventFor(m);
+  const m = doseOn(selectedId, selectedDate);
+  const event = m && eventFor(m, m.date);
   if (!event) return heading('Record unavailable','home');
   const taken = event.status==='taken';
   const next = nextDose();
   const count = schedule(dayKey()).filter(d=>eventFor(d)?.status==='taken').length;
   return `<h1>Dose recorded</h1><p>${new Date(event.at).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})} · Today</p>
     <section class="space success ${taken?'':'missed'}">${tile(taken?'check':'warn')}
-    <h2>Dose marked as ${taken?'taken':'missed'}</h2><p>${escapeText(m.name)} · ${escapeText(m.amount)}</p>
+    <h2>Dose marked as ${taken?'taken':'missed'}</h2><p>${escapeText(m.name)} · ${escapeText(m.amount)}${m.date===dayKey()?'':' · '+whenLabel(m)}</p>
     <p>Saved to your dose history.</p></section>
-    <h2>Next up</h2><div class="stack">${next?doseRow(next,dayKey()):empty('No remaining doses today.')}
+    <h2>Next up</h2><div class="stack">${next?doseRow(next,next.date):empty('No remaining doses today.')}
     ${item('history','Today’s intake',`${count} of ${schedule(dayKey()).length} taken`,'history')}</div>
     ${button('Back to Home','home','secondary')}`;
 }
@@ -234,6 +251,10 @@ function alerts() {
     return item('alerts', ready?'Your dose is ready':due?'Dose due':'Upcoming reminder',
       `${timeLabel(m.time)} · ${m.name}`,'dose',tag(ready?'In tray':'View',ready?'ready':''),m.id);
   });
+  const tray = trayDose();
+  if (tray && tray.date !== dayKey()) {
+    notices.unshift(item('alerts','Your dose is ready',`${whenLabel(tray)} · ${tray.name}`,'dose',tag('In tray','ready'),tray.id,tray.date));
+  }
   return `<h1>Alerts</h1><p>Dose and dispenser updates</p><h2>Today</h2>
     <div class="stack">${notices.join('') || empty('No pending doses today.')}</div>
     <h2>Recent activity</h2>${historyRows(byRecent().slice(0,3))}
@@ -262,20 +283,20 @@ function caregiver() {
     <section class="banner space"><div><small>Last 7 days</small><div class="big">${percent} taken</div>
     <p>${count} taken · ${missed.length} missed</p></div></section>
     <h2>Needs attention</h2>${missed.length ? historyRows(missed) : empty('No missed doses recorded.')}
-    <h2>Patient plan</h2>${next?item('med',next.name,`${timeLabel(next.time)} · ${next.amount}`,'',tag('Next')):empty('No remaining doses today.')}
+    <h2>Patient plan</h2>${next?item('med',next.name,`${whenLabel(next)} · ${next.amount}`,'',tag('Next')):empty('No remaining doses today.')}
     ${button('Review plan','review','secondary')}${button('Back','leave-care','plain')}`;
 }
 function device() {
   const next = nextDose();
-  const released = next && eventFor(next)?.status==='dispensed';
+  const released = next && eventFor(next, next.date)?.status==='dispensed';
   return `${heading('Dispenser simulator','home')}<section class="banner">
     <div><small>P07-029 · Simulated screen</small>
     <div class="big">${next?timeLabel(next.time):'Standby'}</div>
-    <p>${next?escapeText(next.name)+' · Slot '+next.slot:'No pending dose today'}</p></div>${icon('pill')}</section>
+    <p>${next?escapeText(next.name)+' · '+slotLabel(next):'No pending dose today'}</p></div>${icon('pill')}</section>
     <h2>Compartments</h2><div class="features">${[1,2,3].map(n=>
       `<div class="surface ${n===next?.slot?'ready':''}">${icon('med')}<b>Slot ${n}</b>${n===next?.slot?(released?'Released':'Selected'):'Standby'}</div>`).join('')}</div>
     <p class="note">This simulator records local events. It does not operate hardware.</p>
-    ${next?button(released?'View dose':'Simulate dispensing',released?'dose':'dispense','primary',next.id):''}
+    ${next?button(released?'View dose':'Simulate dispensing',released?'dose':'dispense','primary',next.id,next.date):''}
     ${button('Test reminder','test','secondary')}`;
 }
 let observer = false;
@@ -301,19 +322,20 @@ function show(target, keepScroll=false) {
   document.title = (view.querySelector('h1')?.textContent || 'P07') + ' · DoseLink';
 }
 
-function record(id, status) {
+function record(id, status, on) {
   state = store.getState();
-  const m = schedule(dayKey()).find(d=>d.id===id);
+  const m = doseOn(id, on);
   if (!m) return show('home');
-  const old = eventFor(m)?.status;
+  selectedId = id;
+  selectedDate = on;
+  const old = eventFor(m, on)?.status;
   if (old==='taken' || old==='missed') return show('home');
   if (status==='taken' && old!=='dispensed') return show('dose');
   if (status==='dispensed') {
-    const other = pending().find(d=>d.id!==id && eventFor(d)?.status==='dispensed');
-    if (other) return ask('Tray occupied','Resolve the previous simulated release first.',button('View dose','dose','primary',other.id)+button('Cancel','close','plain'));
+    const other = trayDose();
+    if (other && (other.id!==id || other.date!==on)) return ask('Tray occupied','Resolve the previous simulated release first.',button('View dose','dose','primary',other.id,other.date)+button('Cancel','close','plain'));
   }
-  store.recordDose({medicineId:m.id,date:dayKey(),time:m.time,status,at:new Date().toISOString(),name:m.name,amount:m.amount});
-  selectedId = id;
+  store.recordDose({medicineId:m.id,date:on,time:m.time,status,at:new Date().toISOString(),name:m.name,amount:m.amount});
   show(status==='dispensed' ? 'dose':'recorded');
   if (status==='dispensed' && state.settings.sound) chime();
 }
@@ -343,7 +365,7 @@ function reminder(m, test=false) {
     return;
   }
   const title = test ? 'Test reminder' : 'Dose due';
-  const body = [display ? `Dispenser · Slot ${m.slot}` : '', mobile ? `${m.name} · ${m.amount} at ${timeLabel(m.time)}` : ''].filter(Boolean).join(' — ');
+  const body = [display ? `Dispenser · ${slotLabel(m)}` : '', mobile ? `${m.name} · ${m.amount} at ${timeLabel(m.time)}` : ''].filter(Boolean).join(' — ');
   ask(title,body,test ? button('Done','close') : button('View dose','dose','primary',m.id)+button('Dismiss','close','secondary'));
 }
 let lastDay = dayKey();
@@ -366,7 +388,7 @@ function checkTime() {
   reminder(due);
 }
 
-function run(action, id) {
+function run(action, id, on) {
   if (modal.open) modal.close();
   switch(action) {
     case 'close': return;
@@ -377,12 +399,12 @@ function run(action, id) {
     case 'plan': date=dayKey(); return show('plan');
     case 'add': editId=''; return show('add');
     case 'edit': editId=id; return show('add');
-    case 'dose': selectedId=id; return show('dose');
-    case 'dispense': return record(id || selectedId,'dispensed');
-    case 'taken': return record(selectedId,'taken');
+    case 'dose': selectedId=id; selectedDate=on || dayKey(); return show('dose');
+    case 'dispense': return record(id || selectedId,'dispensed',dayKey());
+    case 'taken': return record(selectedId,'taken',selectedDate);
     case 'miss': return ask('Mark as missed?', 'This dose will appear as missed in your history.',
       button('Mark as missed','confirm-miss','danger')+button('Cancel','close','secondary'));
-    case 'confirm-miss': return record(selectedId,'missed');
+    case 'confirm-miss': return record(selectedId,'missed',selectedDate);
     case 'today': date=dayKey(); return show('plan');
     case 'day': date=id; return show('plan');
     case 'prev':
@@ -397,7 +419,7 @@ function run(action, id) {
     case 'remove': return ask('Remove medicine?','Your previous dose records will stay in history.',
       button('Remove','confirm-remove','danger',id)+button('Cancel','close','secondary'));
     case 'confirm-remove':
-      if (state.events.some(e=>e.medicineId===id && e.status==='dispensed' && e.date===dayKey())) return toast('Resolve the dose in the tray first.');
+      if (state.events.some(e=>e.medicineId===id && e.status==='dispensed')) return toast('Resolve the dose in the tray first.');
       store.removeMedicine(id); show('list'); return toast('Medicine removed.');
     case 'reset': return ask('Reset demo data?','This replaces local medicines, history and settings with the original examples.',
       button('Reset','confirm-reset','danger')+button('Cancel','close','secondary'));
@@ -406,6 +428,12 @@ function run(action, id) {
     default: return show(action);
   }
 }
+function removedToday(name) {
+  // Adding a removed medicine again keeps its ID, or today's recorded dose would be offered again.
+  const plain = value => value.trim().replace(/\s+/g,' ').toLowerCase();
+  return state.events.find(e=>e.date===dayKey() && plain(e.name)===plain(name) &&
+    !state.medicines.some(m=>m.id===e.medicineId));
+}
 function saveMedicine(form) {
   const inputs = Object.fromEntries(new FormData(form));
   const m = {...inputs,name:inputs.name.trim(),amount:inputs.amount.trim(),slot:Number(inputs.slot)};
@@ -413,7 +441,7 @@ function saveMedicine(form) {
   if (!m.name || !m.amount) throw new Error('Enter the medicine name and amount.');
   if (m.repeat==='once' && m.startDate<dayKey()) throw new Error('Choose today or a future date for a one-time dose.');
   state=store.getState();
-  if (editId && state.events.some(e=>e.medicineId===editId && e.status==='dispensed' && e.date===dayKey())) {
+  if (editId && state.events.some(e=>e.medicineId===editId && e.status==='dispensed')) {
     throw new Error('Resolve the dose in the tray before editing.');
   }
   const conflict=state.medicines.some(other=>{
@@ -422,18 +450,25 @@ function saveMedicine(form) {
     return other.startDate<m.startDate ? other.repeat==='daily' : m.repeat==='daily';
   });
   if (conflict) throw new Error('This slot is already scheduled at that time. Change the time or slot.');
+  const earlier = editId ? undefined : removedToday(m.name);
+  if (earlier) m.id=earlier.medicineId;
   store.saveMedicine(m);
   date = m.startDate > dayKey() ? m.startDate : dayKey();
   show('plan');
-  toast('Medicine saved.');
+  toast(earlier ? 'Medicine saved. Its name matches a removed medicine, so today’s dose is already recorded.' : 'Medicine saved.');
 }
+const storageFull = error => ['QuotaExceededError','NS_ERROR_DOM_QUOTA_REACHED'].includes(error.name);
+const fullText = 'Nothing was saved because this browser’s storage is full. Free up some space, then try again.';
 document.addEventListener('click', event=>{
   const control = event.target.closest('[data-action]');
   if (!control) return;
   try {
     enableSound();
-    run(control.dataset.action, control.dataset.id || '');
-  } catch (error) { toast(error.message || 'Could not save changes. Please retry.'); }
+    run(control.dataset.action, control.dataset.id || '', control.dataset.date);
+  } catch (error) {
+    if (storageFull(error)) return ask('Not saved',fullText,button('OK','close'));
+    toast(error.message || 'Could not save changes. Please retry.');
+  }
 });
 document.addEventListener('input',event=>{
   const warning = event.target.form?.querySelector('.error');
@@ -451,7 +486,7 @@ document.addEventListener('submit',event=>{
     } else if (form.id==='medicine') saveMedicine(form);
   } catch (error) {
     const warning = form.querySelector('.error');
-    if (warning) warning.textContent=error.message;
+    if (warning) warning.textContent=storageFull(error) ? fullText : error.message;
     else toast(error.message);
   }
 });

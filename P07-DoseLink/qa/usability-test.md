@@ -54,6 +54,6 @@ These come from code review and automated checks, not from participants. Add par
 | # | Found | Problem | Status |
 |---|---|---|---|
 | 1 | 2026-12-27 | Changing the time of a dose already taken allowed a second release that day | Fixed and checked in Chrome |
-| 2 | 2026-12-27 | Removing a medicine and adding it again allows a second release that day | Open. Needs a team decision on dose IDs |
-| 3 | 2026-12-27 | A dose released before midnight but not confirmed cannot be confirmed after midnight. It stays as Dispensed in the history | Open |
-| 4 | 2026-12-27 | If browser storage is full, the app does not record the dose, but it shows the browser's technical error text | Open, minor |
+| 2 | 2026-12-27 | Removing a medicine and adding it again allows a second release that day | Fixed on 2026-12-28 and checked in Chrome. A re-added medicine is recognised by its name, so a different name still counts as a new medicine |
+| 3 | 2026-12-27 | A dose released before midnight but not confirmed cannot be confirmed after midnight. It stays as Dispensed in the history | Fixed on 2026-12-28 and checked in Chrome |
+| 4 | 2026-12-27 | If browser storage is full, the app does not record the dose, but it shows the browser's technical error text | Fixed on 2026-12-28 and checked in Chrome. The dose still cannot be saved until space is freed, and the app now says so |

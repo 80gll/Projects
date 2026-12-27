@@ -84,9 +84,19 @@ The 29 store tests also passed again after the fix. The rule is described under 
 
 The fix is also checked in Chrome by `qa/check_ui.py`. Results are in `qa/results.md`.
 
+### Fixes on 2026-12-28
+
+Three more problems were fixed in `app.js`. `data/store.js` was not changed. Each has a check in `qa/check_ui.py` that failed on the old code and passes now:
+
+- Removing a medicine and adding it again allowed a second release the same day.
+- A dose released before midnight could not be confirmed after it.
+- Full browser storage showed a technical error. The check really fills the browser's storage.
+
+All 14 browser checks passed on both `index.html` and `DoseLink.html`, and the 29 store tests passed again. This run used Linux and Chrome for Testing 159, not the Windows setup above.
+
 ### Accessibility scan
 
-A temporary script scanned all 16 screens in Chrome, at 393 × 852 and at 320 × 640 with larger text. It found no text below WCAG AA contrast, no control without a name, no control under 24 px and no horizontal overflow. Radio inputs were left out of the size check. The script did detect faults planted on purpose. This is not a full accessibility audit and no screen reader was used.
+On 2026-12-27, before these fixes, a temporary script scanned all 16 screens in Chrome, at 393 × 852 and at 320 × 640 with larger text. It found no text below WCAG AA contrast, no control without a name, no control under 24 px and no horizontal overflow. Radio inputs were left out of the size check. The script did detect faults planted on purpose. This is not a full accessibility audit and no screen reader was used.
 
 ## Not tested
 
