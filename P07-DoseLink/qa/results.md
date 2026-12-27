@@ -11,3 +11,5 @@ Run on 2026-12-27 with Chrome 160.0.8195.45, Playwright and isolated sample data
 - PASS — 320 × 640 viewport completed the flow without horizontal overflow or browser errors.
 - PASS — 430 × 932 viewport completed the flow without horizontal overflow or browser errors.
 - PASS — 1366 × 768 viewport completed the flow without horizontal overflow or browser errors.
+- PASS — Changed the time of a dose already taken today. It stayed taken at its original time and was not offered again.
+- PASS — Released and confirmed a dose using only the keyboard.

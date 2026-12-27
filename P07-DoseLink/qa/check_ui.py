@@ -154,10 +154,51 @@ def exercise(browser, width, height):
     passed(f'{width} × {height} viewport completed the flow without horizontal overflow or browser errors.')
     context.close()
 
+def open_home(browser, now):
+    context = browser.new_context(viewport={'width':393,'height':852}, timezone_id='Europe/Istanbul', locale='en-US')
+    page = context.new_page()
+    page.set_default_timeout(3400)
+    page.clock.install(time=datetime.fromisoformat(now))
+    page.goto(TARGET.as_uri())
+    for action in ['welcome','login']:
+        page.locator(f'[data-action="{action}"]').first.click()
+    page.locator('#login button').click()
+    page.locator('[data-action="home"]').first.click()
+    return context, page
+
+def time_edit(browser):
+    context, page = open_home(browser, '2026-12-27T08:30:00+03:00')
+    page.locator('[data-action="list"]').first.click()
+    page.locator('[data-action=edit]').filter(has_text='Demo Tablet A').click()
+    page.fill('input[name=time]','09:00')
+    page.locator('#medicine button').click()
+    page.locator('[data-action="home"]').first.click()
+    row = page.locator('[data-action="dose"][data-id="a"]').first.inner_text()
+    assert '8:00 AM' in row and 'Taken' in row, row
+    assert 'Demo Tablet B' in page.locator('.banner').inner_text()
+    context.close()
+    passed('Changed the time of a dose already taken today. It stayed taken at its original time and was not offered again.')
+
+def keyboard_only(browser):
+    context, page = open_home(browser, '2026-12-27T11:40:00+03:00')
+    for name in ['View dose','Simulate dispensing','I took it']:
+        for _ in range(40):
+            page.keyboard.press('Tab')
+            if page.evaluate('document.activeElement.innerText || ""').strip() == name:
+                break
+        else:
+            raise AssertionError('Keyboard could not reach ' + name)
+        page.keyboard.press('Enter')
+    page.get_by_text('Dose marked as taken', exact=True).wait_for(state='visible')
+    context.close()
+    passed('Released and confirmed a dose using only the keyboard.')
+
 with sync_playwright() as p:
     browser = p.chromium.launch(channel='chrome', headless=True)
     for width,height in [(393,852),(320,640),(430,932),(1366,768)]:
         exercise(browser,width,height)
+    time_edit(browser)
+    keyboard_only(browser)
     browser.close()
     version=browser.version
 (ROOT / 'qa' / 'results.md').write_text('# DoseLink — mobile UI checks\n\n' +

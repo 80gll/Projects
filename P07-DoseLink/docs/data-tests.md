@@ -82,10 +82,15 @@ ALL PASSED
 
 The 29 store tests also passed again after the fix. The rule is described under "Changing a medicine's time" in `integration.md`.
 
+The fix is also checked in Chrome by `qa/check_ui.py`. Results are in `qa/results.md`.
+
+### Accessibility scan
+
+A temporary script scanned all 16 screens in Chrome, at 393 × 852 and at 320 × 640 with larger text. It found no text below WCAG AA contrast, no control without a name, no control under 24 px and no horizontal overflow. Radio inputs were left out of the size check. The script did detect faults planted on purpose. This is not a full accessibility audit and no screen reader was used.
+
 ## Not tested
 
-- The time change fix in a real browser. The separate Chrome checks in `qa/results.md` were saved before the fix and do not cover changing the time of a recorded dose.
 - Sound output and touch input on a real phone.
 - The ESP32, servos, buzzer, OLED, Wi-Fi, MQTT, any backend or any cloud service.
 - Two tabs or devices writing at the same moment.
-- Use by patients or caregivers. No user testing has been done.
+- Use by patients or caregivers. No user testing has been done. The form for it is `qa/usability-test.md`.
