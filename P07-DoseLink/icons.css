@@ -1,0 +1,106 @@
+.icon-pin {
+  width: 10.34px;
+  height: 13.381px;
+  background: url("assets/pin-0.svg") 0px 0px / 10.34px 13.381px no-repeat,
+              url("assets/pin-1.svg") 3.52px 3.84px / 3.3px 1.7px no-repeat;
+}
+
+.icon-check {
+  width: 14.545px;
+  height: 11.579px;
+  background: url("assets/check-0.svg") 0px 0px / 14.545px 11.579px no-repeat;
+}
+
+.icon-med {
+  width: 12.371px;
+  height: 15.926px;
+  background: url("assets/med-0.svg") 0px 0px / 12.371px 15.926px no-repeat,
+              url("assets/med-1.svg") 1.78px 3.358px / 8.814px 1.703px no-repeat,
+              url("assets/med-2.svg") 2.571px 9.088px / 7.233px 1.703px no-repeat,
+              url("assets/med-3.svg") 5.339px 6.52px / 1.703px 6.838px no-repeat;
+}
+
+.icon-device {
+  width: 17.541px;
+  height: 14.9px;
+  background: url("assets/device-0.svg") 0px 0px / 17.541px 14.9px no-repeat,
+              url("assets/device-1.svg") 3.301px 3.08px / 10.94px 6.1px no-repeat,
+              url("assets/device-2.svg") 6.161px 10.34px / 5.22px 1.7px no-repeat;
+}
+
+.icon-home {
+  width: 17.98px;
+  height: 17.541px;
+  background: url("assets/home-0.svg") 0px 0px / 17.98px 17.541px no-repeat,
+              url("assets/home-1.svg") 5.94px 10.561px / 6.1px 6.76px no-repeat;
+}
+
+.icon-plan {
+  width: 17.541px;
+  height: 17.98px;
+  background: url("assets/plan-0.svg") 0px 2.64px / 17.541px 15.34px no-repeat,
+              url("assets/plan-1.svg") 0px 6.82px / 17.541px 1.7px no-repeat,
+              url("assets/plan-2.svg") 4.181px 0px / 1.7px 6.1px no-repeat,
+              url("assets/plan-3.svg") 11.661px 0px / 1.7px 6.1px no-repeat,
+              url("assets/plan-4.svg") 3.961px 11.22px / 9.4px 1.7px no-repeat;
+}
+
+.icon-plus {
+  width: 16.419px;
+  height: 16.419px;
+  background: url("assets/plus-0.svg") 0px 7.359px / 16.419px 1.7px no-repeat,
+              url("assets/plus-1.svg") 7.359px 0px / 1.7px 16.419px no-repeat;
+}
+
+.icon-alerts {
+  width: 13.58px;
+  height: 15.339px;
+  background: url("assets/alerts-0.svg") 0px 0px / 13.58px 12.48px no-repeat,
+              url("assets/alerts-1.svg") 4.181px 13.639px / 5.22px 1.7px no-repeat;
+}
+
+.icon-profile {
+  width: 15.34px;
+  height: 16.66px;
+  background: url("assets/profile-0.svg") 2.86px 0px / 9.62px 8.96px no-repeat,
+              url("assets/profile-1.svg") 0px 9.9px / 15.34px 6.76px no-repeat;
+}
+
+.icon-warn {
+  width: 17.904px;
+  height: 15.927px;
+  background: url("assets/warn-0.svg") 0px 0px / 17.904px 15.927px no-repeat,
+              url("assets/warn-1.svg") 8.099px 5.141px / 1.703px 5.652px no-repeat,
+              url("assets/warn-2.svg") 8.099px 11.461px / 1.902px 2.095px no-repeat;
+}
+
+.icon-history {
+  width: 14.942px;
+  height: 14.15px;
+  background: url("assets/history-0.svg") 0px 1.38px / 6.047px 6.047px no-repeat,
+              url("assets/history-1.svg") 0.2px 0px / 14.743px 14.15px no-repeat,
+              url("assets/history-2.svg") 7.12px 2.57px / 4.466px 6.838px no-repeat;
+}
+
+.icon-back {
+  width: 15.619px;
+  height: 15.621px;
+  background: url("assets/back-0.svg") 0px 0px / 9.62px 15.621px no-repeat,
+              url("assets/back-1.svg") 0.24px 6.961px / 15.379px 1.7px no-repeat;
+}
+
+.icon-wifi {
+  width: 17.115px;
+  height: 13.552px;
+  background: url("assets/wifi-0.svg") 0px 0px / 17.115px 4.466px no-repeat,
+              url("assets/wifi-1.svg") 2.571px 4.54px / 11.974px 3.281px no-repeat,
+              url("assets/wifi-2.svg") 4.94px 8.1px / 7.234px 2.887px no-repeat,
+              url("assets/wifi-3.svg") 7.511px 11.848px / 2.094px 1.703px no-repeat;
+}
+
+.icon-pill {
+  width: 22.113px;
+  height: 22.113px;
+  background: url("assets/pill-0.svg") 0px 0px / 22.113px 22.113px no-repeat,
+              url("assets/pill-1.svg") 5.57px 4.92px / 11.302px 11.302px no-repeat;
+}

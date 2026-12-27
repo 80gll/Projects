@@ -1,0 +1,9 @@
+{
+  "name": "DoseLink · Smart Medication Dispenser",
+  "short_name": "DoseLink",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#fafafa",
+  "theme_color": "#181818",
+  "icons": [{"src":"mark.svg","type":"image/svg+xml","sizes":"any","purpose":"any"}]
+}
